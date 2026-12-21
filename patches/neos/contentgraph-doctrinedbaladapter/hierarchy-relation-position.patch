@@ -1,0 +1,144 @@
+Subject: [PATCH] Keep hierarchy relation positions integer and unique
+
+Backport of https://github.com/neos/neos-development-collection/pull/6091
+for 9.2 (content stream layers), see branch
+Faulo/neos-development-collection:bugfix/hierarchy-relation-position-9.2.
+
+- determineHierarchyRelationPosition() returns null instead of a float when
+  there is no free integer between two siblings; getRelationPosition() then
+  recalculates the sibling positions, so positions stay unique.
+- Specialization variants in previously uncovered dimension space points use
+  getRelationPosition() and no longer store uneven positions.
+- Recalculation without a succeeding sibling appends instead of returning 0.
+- Recalculation copies relations of shared content stream layers to the write
+  layer instead of updating them in place; NodeMove re-fetches the moved
+  relation afterwards.
+---
+diff --git a/src/DoctrineDbalContentGraphProjection.php b/src/DoctrineDbalContentGraphProjection.php
+index a65395ef3f..a877473b13 100644
+--- a/src/DoctrineDbalContentGraphProjection.php
++++ b/src/DoctrineDbalContentGraphProjection.php
+@@ -1168,7 +1168,7 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
+             $dimensionSpacePoint
+         );
+ 
+-        if ($position % 2 !== 0) {
++        if ($position === null || $position % 2 !== 0) {
+             $position = $this->getRelationPositionAfterRecalculation(
+                 $parentAnchorPoint,
+                 $childAnchorPoint,
+@@ -1196,7 +1196,7 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
+             );
+         }
+         $offset = 0;
+-        $position = 0;
++        $position = null;
+         $hierarchyRelations = $parentAnchorPoint
+             ? $this->projectionContentGraph->getOutgoingHierarchyRelationsForNodeAndSubgraph(
+                 $parentAnchorPoint,
+@@ -1223,10 +1223,19 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
+                 $position = $offset;
+                 $offset += self::RELATION_DEFAULT_OFFSET;
+             }
+-            $relation->assignNewPosition($offset, $this->dbal, $this->tableNames);
++            if ($contentStreamLayers->getWriteLayer()->equals($relation->contentStreamLayer)) {
++                $relation->assignNewPosition($offset, $this->dbal, $this->tableNames);
++            } else {
++                // relations of other layers are shared with other content streams, so we copy them on write
++                $relation->with(
++                    contentStreamLayer: $contentStreamLayers->getWriteLayer(),
++                    position: $offset,
++                )->addToDatabase($this->dbal, $this->tableNames);
++            }
+         }
+ 
+-        return $position;
++        // without a succeeding sibling, the new relation is appended after all recalculated siblings
++        return $position ?? $offset + self::RELATION_DEFAULT_OFFSET;
+     }
+ 
+     private function copyHierarchyRelationToDimensionSpacePoint(
+diff --git a/src/Domain/Projection/Feature/NodeMove.php b/src/Domain/Projection/Feature/NodeMove.php
+index 65cc6f3e59..3bf51dc2a1 100644
+--- a/src/Domain/Projection/Feature/NodeMove.php
++++ b/src/Domain/Projection/Feature/NodeMove.php
+@@ -99,6 +99,15 @@ trait NodeMove
+             $succeedingSiblingForCoverage->dimensionSpacePoint
+         );
+ 
++        if (!$contentStreamLayers->getWriteLayer()->equals($ingoingHierarchyRelation->contentStreamLayer)) {
++            // recalculating the sibling positions may have copied the relation to the write layer already
++            $ingoingHierarchyRelation = $this->findIngoingHierarchyRelationToBeMoved(
++                $nodeToBeMoved,
++                $contentStreamLayers,
++                $succeedingSiblingForCoverage->dimensionSpacePoint
++            );
++        }
++
+         // ...and assign the new position
+         if ($contentStreamLayers->getWriteLayer()->equals($ingoingHierarchyRelation->contentStreamLayer)) {
+             $ingoingHierarchyRelation->assignNewPosition(
+@@ -171,6 +180,15 @@ trait NodeMove
+             $succeedingSiblingForCoverage->dimensionSpacePoint
+         );
+ 
++        if (!$contentStreamLayers->getWriteLayer()->equals($ingoingHierarchyRelation->contentStreamLayer)) {
++            // recalculating the sibling positions may have copied the relation to the write layer already
++            $ingoingHierarchyRelation = $this->findIngoingHierarchyRelationToBeMoved(
++                $nodeToBeMoved,
++                $contentStreamLayers,
++                $succeedingSiblingForCoverage->dimensionSpacePoint
++            );
++        }
++
+         // this is the actual move
+         if ($contentStreamLayers->getWriteLayer()->equals($ingoingHierarchyRelation->contentStreamLayer)) {
+             $ingoingHierarchyRelation->assignNewParentNode(
+diff --git a/src/Domain/Projection/Feature/NodeVariation.php b/src/Domain/Projection/Feature/NodeVariation.php
+index 71ef0052c2..1b66f53a92 100644
+--- a/src/Domain/Projection/Feature/NodeVariation.php
++++ b/src/Domain/Projection/Feature/NodeVariation.php
+@@ -102,7 +102,7 @@ trait NodeVariation
+                     $parentNode->relationAnchorPoint,
+                     $specializedNode->relationAnchorPoint,
+                     $uncoveredDimensionSpacePoint,
+-                    $this->projectionContentGraph->determineHierarchyRelationPosition(
++                    $this->getRelationPosition(
+                         $parentNode->relationAnchorPoint,
+                         $specializedNode->relationAnchorPoint,
+                         $specializationSucceedingSiblingNode?->relationAnchorPoint,
+diff --git a/src/Domain/Repository/ProjectionContentGraph.php b/src/Domain/Repository/ProjectionContentGraph.php
+index b14e39e648..ea9d4aa1c0 100644
+--- a/src/Domain/Repository/ProjectionContentGraph.php
++++ b/src/Domain/Repository/ProjectionContentGraph.php
+@@ -210,13 +210,17 @@ class ProjectionContentGraph
+         return $nodeRow ? NodeRecord::fromDatabaseRow($nodeRow) : null;
+     }
+ 
++    /**
++     * @return int|null the position, or null if there is no free position between the succeeding sibling
++     *     and its preceding sibling. The siblings' positions must then be recalculated.
++     */
+     public function determineHierarchyRelationPosition(
+         ?NodeRelationAnchorPoint $parentAnchorPoint,
+         ?NodeRelationAnchorPoint $childAnchorPoint,
+         ?NodeRelationAnchorPoint $succeedingSiblingAnchorPoint,
+         ContentStreamLayers $contentStreamLayers,
+         DimensionSpacePoint $dimensionSpacePoint
+-    ): int {
++    ): ?int {
+         if (!$parentAnchorPoint && !$childAnchorPoint) {
+             throw new \InvalidArgumentException(
+                 'You must specify either parent or child node anchor to determine a hierarchy relation position',
+@@ -282,8 +286,10 @@ class ProjectionContentGraph
+ 
+             if (is_null($precedingSiblingPosition)) {
+                 $position = $succeedingSiblingPosition - DoctrineDbalContentGraphProjection::RELATION_DEFAULT_OFFSET;
++            } elseif ($succeedingSiblingPosition - $precedingSiblingPosition < 2) {
++                return null;
+             } else {
+-                $position = ($succeedingSiblingPosition + $precedingSiblingPosition) / 2;
++                $position = intdiv($succeedingSiblingPosition + $precedingSiblingPosition, 2);
+             }
+         } else {
+             if (!$parentAnchorPoint) {

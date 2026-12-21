@@ -1,0 +1,41 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [1.0.0] - 2026-12-21
+
+The first release collects the patches that medienreaktor's Neos 9.2 distributions
+carried one by one. A distribution that declared any of them in its own `extra.patches`
+drops them there, then runs `composer patches-relock` and `composer patches-repatch`.
+
+### Added
+
+- `neos/neos`: publishing or discarding a scope without changes of its own is a no-op, so
+  "Publish all" in one site of a multi-site content repository no longer fails while
+  another site has changes
+  ([neos/neos-development-collection#5975](https://github.com/neos/neos-development-collection/pull/5975)).
+- `neos/neos`: tagging a document that already carries the tag itself does not raise its
+  disabled or removed level again, so enabling it leaves no URL answering 404
+  ([neos/neos-development-collection#6080](https://github.com/neos/neos-development-collection/pull/6080)).
+- `neos/neos-ui`: the pending changes indicator counts only the changes of the current
+  site ([neos/neos-ui#4178](https://github.com/neos/neos-ui/pull/4178)).
+- `neos/redirecthandler-neosadapter`: no redirects while the DocumentUriPathProjection is
+  replayed ([neos/redirecthandler-neosadapter#86](https://github.com/neos/redirecthandler-neosadapter/pull/86)).
+- `neos/utility-mediatypes`: `.avif` maps to `image/avif`, so AVIF uploads are stored as
+  images ([neos/flow-development-collection#3691](https://github.com/neos/flow-development-collection/pull/3691)).
+- `neos/contentgraph-doctrinedbaladapter`: hierarchy relation positions stay integer and
+  unique, so inserting a node or creating a specialization variant no longer fails with a
+  TypeError that broke the contentGraph projection, and renumbering siblings in a
+  workspace no longer changes their order in other workspaces
+  ([neos/neos-development-collection#6091](https://github.com/neos/neos-development-collection/pull/6091)).
+  A replay of the content graph projection repairs positions written before.
+- `jonnitto/prettyembedhelper`: ImageService recognises node types with the Metadata
+  mixin ([jonnitto/Jonnitto.PrettyEmbedHelper#42](https://github.com/jonnitto/Jonnitto.PrettyEmbedHelper/pull/42)).
+
+[Unreleased]: https://github.com/medienreaktor/Medienreaktor.NeosPatches/compare/1.0.0...HEAD
+[1.0.0]: https://github.com/medienreaktor/Medienreaktor.NeosPatches/releases/tag/1.0.0

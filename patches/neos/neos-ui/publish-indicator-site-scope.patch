@@ -1,0 +1,205 @@
+diff --git a/Classes/ContentRepository/Service/WorkspaceService.php b/Classes/ContentRepository/Service/WorkspaceService.php
+--- a/Classes/ContentRepository/Service/WorkspaceService.php
++++ b/Classes/ContentRepository/Service/WorkspaceService.php
+@@ -12,14 +12,17 @@
+  * source code.
+  */
+ 
++use Neos\ContentRepository\Core\Projection\ContentGraph\ContentSubgraphInterface;
+ use Neos\ContentRepository\Core\Projection\ContentGraph\Filter\FindClosestNodeFilter;
+ use Neos\ContentRepository\Core\Projection\ContentGraph\Node;
+ use Neos\ContentRepository\Core\Projection\ContentGraph\VisibilityConstraints;
+ use Neos\ContentRepository\Core\SharedModel\ContentRepository\ContentRepositoryId;
+ use Neos\ContentRepository\Core\SharedModel\Node\NodeAddress;
++use Neos\ContentRepository\Core\SharedModel\Node\NodeAggregateId;
+ use Neos\ContentRepository\Core\SharedModel\Workspace\WorkspaceName;
+ use Neos\ContentRepositoryRegistry\ContentRepositoryRegistry;
+ use Neos\Flow\Annotations as Flow;
++use Neos\Neos\Domain\Model\SiteNodeName;
+ use Neos\Neos\Domain\Service\NodeTypeNameFactory;
+ use Neos\Neos\Domain\Service\WorkspacePublishingService;
+ use Neos\Neos\PendingChangesProjection\Change;
+@@ -46,9 +49,14 @@
+     /**
+      * Get all publishable node context paths for a workspace
+      *
++     * If $siteNodeName is given, only changes belonging to that site are returned. This matches the scope
++     * of {@see WorkspacePublishingService::publishChangesInSite()} which the Neos UI uses for "publish all".
++     * Without that restriction the UI would offer changes for publication that it cannot publish at all.
++     * See https://github.com/neos/neos-ui/issues/4151 and https://github.com/neos/neos-ui/issues/3923
++     *
+      * @return array{contextPath:string,documentContextPath:string,typeOfChange:int}[]
+      */
+-    public function getPublishableNodeInfo(WorkspaceName $workspaceName, ContentRepositoryId $contentRepositoryId): array
++    public function getPublishableNodeInfo(WorkspaceName $workspaceName, ContentRepositoryId $contentRepositoryId, ?SiteNodeName $siteNodeName = null): array
+     {
+         $contentRepository = $this->contentRepositoryRegistry->get($contentRepositoryId);
+         $contentGraph = $contentRepository->getContentGraph($workspaceName);
+@@ -71,6 +79,9 @@
+                 $subgraph = $contentGraph->getSubgraph($originDimensionSpacePoint->toDimensionSpacePoint(), VisibilityConstraints::createEmpty());
+                 $node = $subgraph->findNodeById($change->nodeAggregateId);
+                 if ($node instanceof Node) {
++                    if ($siteNodeName !== null && !$this->changeBelongsToSite($subgraph, $node->aggregateId, $siteNodeName)) {
++                        continue;
++                    }
+                     $documentNode = $subgraph->findClosestNode($node->aggregateId, FindClosestNodeFilter::create(nodeTypes: NodeTypeNameFactory::NAME_DOCUMENT));
+                     if ($documentNode instanceof Node) {
+                         $unpublishedNodes[] = [
+@@ -86,6 +97,22 @@
+         return $unpublishedNodes;
+     }
+ 
++    /**
++     * Whether the closest site node of the given node is the site we are currently working in
++     */
++    private function changeBelongsToSite(
++        ContentSubgraphInterface $subgraph,
++        NodeAggregateId $nodeAggregateId,
++        SiteNodeName $siteNodeName
++    ): bool {
++        $siteNode = $subgraph->findClosestNode(
++            $nodeAggregateId,
++            FindClosestNodeFilter::create(nodeTypes: NodeTypeNameFactory::NAME_SITE)
++        );
++
++        return $siteNode?->name?->value === $siteNodeName->value;
++    }
++
+     // todo remove for now lol :D
+     private function getTypeOfChange(Change $change): int
+     {
+diff --git a/Classes/Controller/BackendServiceController.php b/Classes/Controller/BackendServiceController.php
+--- a/Classes/Controller/BackendServiceController.php
++++ b/Classes/Controller/BackendServiceController.php
+@@ -463,7 +463,11 @@
+         );
+         $this->feedbackCollection->add($success);
+ 
+-        $updateWorkspaceInfo = new UpdateWorkspaceInfo($command->contentRepositoryId, $userWorkspace->workspaceName);
++        $updateWorkspaceInfo = new UpdateWorkspaceInfo(
++            $command->contentRepositoryId,
++            $userWorkspace->workspaceName,
++            SiteDetectionResult::fromRequest($this->request->getHttpRequest())->siteNodeName
++        );
+         $this->feedbackCollection->add($updateWorkspaceInfo);
+ 
+         $contentRepository = $this->contentRepositoryRegistry->get($command->contentRepositoryId);
+@@ -559,8 +563,11 @@
+ 
+     public function getWorkspaceInfoAction(): void
+     {
+-        $contentRepositoryId = SiteDetectionResult::fromRequest($this->request->getHttpRequest())->contentRepositoryId;
+-        $personalWorkspaceInfo = (new WorkspaceHelper())->getPersonalWorkspace($contentRepositoryId);
++        $siteDetectionResult = SiteDetectionResult::fromRequest($this->request->getHttpRequest());
++        $personalWorkspaceInfo = (new WorkspaceHelper())->getPersonalWorkspace(
++            $siteDetectionResult->contentRepositoryId,
++            $siteDetectionResult->siteNodeName->toNodeName()
++        );
+         $this->view->assign('value', $personalWorkspaceInfo);
+     }
+ 
+diff --git a/Classes/Domain/Model/AbstractChange.php b/Classes/Domain/Model/AbstractChange.php
+--- a/Classes/Domain/Model/AbstractChange.php
++++ b/Classes/Domain/Model/AbstractChange.php
+@@ -18,6 +18,7 @@
+ use Neos\ContentRepositoryRegistry\ContentRepositoryRegistry;
+ use Neos\Flow\Annotations as Flow;
+ use Neos\Flow\Persistence\PersistenceManagerInterface;
++use Neos\Neos\Domain\Model\SiteNodeName;
+ use Neos\Neos\Domain\Service\NodeTypeNameFactory;
+ use Neos\Neos\Service\UserService;
+ use Neos\Neos\Ui\Domain\Model\Feedback\Operations\NodeCreated;
+@@ -70,7 +71,12 @@
+         $subgraph = $this->contentRepositoryRegistry->subgraphForNode($this->subject);
+         $documentNode = $subgraph->findClosestNode($this->subject->aggregateId, FindClosestNodeFilter::create(nodeTypes: NodeTypeNameFactory::NAME_DOCUMENT));
+         if (!is_null($documentNode)) {
+-            $updateWorkspaceInfo = new UpdateWorkspaceInfo($documentNode->contentRepositoryId, $documentNode->workspaceName);
++            $siteNode = $subgraph->findClosestNode($this->subject->aggregateId, FindClosestNodeFilter::create(nodeTypes: NodeTypeNameFactory::NAME_SITE));
++            $updateWorkspaceInfo = new UpdateWorkspaceInfo(
++                $documentNode->contentRepositoryId,
++                $documentNode->workspaceName,
++                $siteNode?->name !== null ? SiteNodeName::fromNodeName($siteNode->name) : null
++            );
+             $this->feedbackCollection->add($updateWorkspaceInfo);
+         }
+     }
+diff --git a/Classes/Domain/Model/Feedback/Operations/UpdateWorkspaceInfo.php b/Classes/Domain/Model/Feedback/Operations/UpdateWorkspaceInfo.php
+--- a/Classes/Domain/Model/Feedback/Operations/UpdateWorkspaceInfo.php
++++ b/Classes/Domain/Model/Feedback/Operations/UpdateWorkspaceInfo.php
+@@ -17,6 +17,7 @@
+ use Neos\ContentRepositoryRegistry\ContentRepositoryRegistry;
+ use Neos\Flow\Annotations as Flow;
+ use Neos\Flow\Mvc\Controller\ControllerContext;
++use Neos\Neos\Domain\Model\SiteNodeName;
+ use Neos\Neos\Ui\ContentRepository\Service\WorkspaceService as UiWorkspaceService;
+ use Neos\Neos\Ui\Domain\Model\AbstractFeedback;
+ use Neos\Neos\Ui\Domain\Model\FeedbackInterface;
+@@ -44,7 +45,8 @@
+      */
+     public function __construct(
+         private readonly ContentRepositoryId $contentRepositoryId,
+-        private readonly WorkspaceName $workspaceName
++        private readonly WorkspaceName $workspaceName,
++        private readonly ?SiteNodeName $siteNodeName = null
+     ) {
+     }
+ 
+@@ -107,7 +109,7 @@
+         if ($workspace === null) {
+             return null;
+         }
+-        $publishableNodes = $this->uiWorkspaceService->getPublishableNodeInfo($workspace->workspaceName, $contentRepository->id);
++        $publishableNodes = $this->uiWorkspaceService->getPublishableNodeInfo($workspace->workspaceName, $contentRepository->id, $this->siteNodeName);
+         return [
+             'name' => $this->workspaceName->value,
+             'totalNumberOfChanges' => count($publishableNodes),
+diff --git a/Classes/Fusion/Helper/WorkspaceHelper.php b/Classes/Fusion/Helper/WorkspaceHelper.php
+--- a/Classes/Fusion/Helper/WorkspaceHelper.php
++++ b/Classes/Fusion/Helper/WorkspaceHelper.php
+@@ -14,10 +14,12 @@
+ 
+ use Neos\ContentRepository\Core\ContentRepository;
+ use Neos\ContentRepository\Core\SharedModel\ContentRepository\ContentRepositoryId;
++use Neos\ContentRepository\Core\SharedModel\Node\NodeName;
+ use Neos\ContentRepositoryRegistry\ContentRepositoryRegistry;
+ use Neos\Eel\ProtectedContextAwareInterface;
+ use Neos\Flow\Annotations as Flow;
+ use Neos\Flow\Security\Context;
++use Neos\Neos\Domain\Model\SiteNodeName;
+ use Neos\Neos\Domain\Model\WorkspaceClassification;
+ use Neos\Neos\Domain\Service\UserService;
+ use Neos\Neos\Domain\Service\WorkspaceService;
+@@ -68,7 +70,7 @@
+     /**
+      * @return array<string,mixed>
+      */
+-    public function getPersonalWorkspace(ContentRepositoryId $contentRepositoryId): array
++    public function getPersonalWorkspace(ContentRepositoryId $contentRepositoryId, ?NodeName $siteNodeName = null): array
+     {
+         $currentUser = $this->userService->getCurrentUser();
+         if ($currentUser === null) {
+@@ -77,7 +79,11 @@
+         $contentRepository = $this->contentRepositoryRegistry->get($contentRepositoryId);
+         $personalWorkspace = $this->workspaceService->getPersonalWorkspaceForUser($contentRepositoryId, $currentUser->getId());
+         $personalWorkspacePermissions = $this->contentRepositoryAuthorizationService->getWorkspacePermissions($contentRepositoryId, $personalWorkspace->workspaceName, $this->securityContext->getRoles(), $currentUser->getId());
+-        $publishableNodes = $this->uiWorkspaceService->getPublishableNodeInfo($personalWorkspace->workspaceName, $contentRepository->id);
++        $publishableNodes = $this->uiWorkspaceService->getPublishableNodeInfo(
++            $personalWorkspace->workspaceName,
++            $contentRepository->id,
++            $siteNodeName !== null ? SiteNodeName::fromNodeName($siteNodeName) : null
++        );
+         $allowedTargetWorkspaces = $this->getAllowedTargetWorkspaces($contentRepository);
+ 
+         if ($personalWorkspace->isRootWorkspace()) {
+diff --git a/Configuration/Settings.yaml b/Configuration/Settings.yaml
+--- a/Configuration/Settings.yaml
++++ b/Configuration/Settings.yaml
+@@ -163,7 +163,7 @@
+             active: '${Neos.Ui.ContentDimensions.dimensionSpacePointArray(documentNode.dimensionSpacePoint)}'
+             allowedPresets: '${Neos.Ui.ContentDimensions.allowedPresetsByName(documentNode.dimensionSpacePoint, documentNode.contentRepositoryId)}'
+           workspaces:
+-            personalWorkspace: '${Neos.Ui.Workspace.getPersonalWorkspace(documentNode.contentRepositoryId)}'
++            personalWorkspace: '${Neos.Ui.Workspace.getPersonalWorkspace(documentNode.contentRepositoryId, site.name)}'
+         ui:
+           contentCanvas:
+             src: '${Neos.Ui.NodeInfo.previewUri(documentNode, request)}'
