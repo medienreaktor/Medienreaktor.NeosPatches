@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-12-21
+
+### Fixed
+
+- `neos/redirecthandler-neosadapter`: conflicts with versions before 5.0.4, which the
+  patch does not apply to without fuzz, so composer-patches failed on them.
+
 ## [1.2.1] - 2026-12-21
 
 ### Fixed
@@ -66,7 +73,8 @@ drops them there, then runs `composer patches-relock` and `composer patches-repa
 - `jonnitto/prettyembedhelper`: ImageService recognises node types with the Metadata
   mixin ([jonnitto/Jonnitto.PrettyEmbedHelper#42](https://github.com/jonnitto/Jonnitto.PrettyEmbedHelper/pull/42)).
 
-[Unreleased]: https://github.com/medienreaktor/Medienreaktor.NeosPatches/compare/1.2.1...HEAD
+[Unreleased]: https://github.com/medienreaktor/Medienreaktor.NeosPatches/compare/1.2.2...HEAD
+[1.2.2]: https://github.com/medienreaktor/Medienreaktor.NeosPatches/compare/1.2.1...1.2.2
 [1.2.1]: https://github.com/medienreaktor/Medienreaktor.NeosPatches/compare/1.2.0...1.2.1
 [1.2.0]: https://github.com/medienreaktor/Medienreaktor.NeosPatches/compare/1.1.0...1.2.0
 [1.1.0]: https://github.com/medienreaktor/Medienreaktor.NeosPatches/compare/1.0.0...1.1.0
