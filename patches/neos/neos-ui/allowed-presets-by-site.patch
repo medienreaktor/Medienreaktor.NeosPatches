@@ -162,7 +162,7 @@ index 00000000..046cf57f
 +    }
 +}
 diff --git a/Configuration/Settings.yaml b/Configuration/Settings.yaml
-index 1ad2b8d8..84d7e590 100644
+index a10c8bc3..7f37503e 100644
 --- a/Configuration/Settings.yaml
 +++ b/Configuration/Settings.yaml
 @@ -144,7 +144,7 @@ Neos:
@@ -181,5 +181,5 @@ index 1ad2b8d8..84d7e590 100644
 -            allowedPresets: '${Neos.Ui.ContentDimensions.allowedPresetsByName(documentNode.dimensionSpacePoint, documentNode.contentRepositoryId)}'
 +            allowedPresets: '${Neos.Ui.ContentDimensions.allowedPresetsByName(documentNode.dimensionSpacePoint, documentNode.contentRepositoryId, site)}'
            workspaces:
-             personalWorkspace: '${Neos.Ui.Workspace.getPersonalWorkspace(documentNode.contentRepositoryId)}'
+             personalWorkspace: '${Neos.Ui.Workspace.getPersonalWorkspace(documentNode.contentRepositoryId, site.name)}'
          ui:

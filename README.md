@@ -95,9 +95,11 @@ To leave out every patch of this package, list it in
    ```
 
 4. Add the patched package to `require-dev` and bound it with a `conflict` entry.
-5. Run `composer test`. It checks every declaration against its file and applies every
-   patch to the installed version; CI does so with the lowest and the highest versions
-   the constraints allow.
+5. Run `composer test`. It checks every declaration against its file and applies the
+   patches of each package to the installed version, in the order `composer.json`
+   declares them and with `git apply` like composer-patches, so a patch has to apply on
+   top of the patches before it without fuzz. CI does so with the lowest and the highest
+   versions the constraints allow.
 
 ### Retiring a patch
 
