@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-21
+
+### Added
+
+- `neos/neos`: only those may impersonate a user who may also edit that user, the rule
+  the Users module applies, so a role granted `Neos.Neos:Impersonate` can no longer
+  impersonate an administrator
+  ([neos/neos-development-collection#6092](https://github.com/neos/neos-development-collection/pull/6092)).
+  A distribution that guarded impersonation itself can drop that guard.
+
 ## [1.0.0] - 2026-12-21
 
 The first release collects the patches that medienreaktor's Neos 9.2 distributions
@@ -37,5 +47,6 @@ drops them there, then runs `composer patches-relock` and `composer patches-repa
 - `jonnitto/prettyembedhelper`: ImageService recognises node types with the Metadata
   mixin ([jonnitto/Jonnitto.PrettyEmbedHelper#42](https://github.com/jonnitto/Jonnitto.PrettyEmbedHelper/pull/42)).
 
-[Unreleased]: https://github.com/medienreaktor/Medienreaktor.NeosPatches/compare/1.0.0...HEAD
+[Unreleased]: https://github.com/medienreaktor/Medienreaktor.NeosPatches/compare/1.1.0...HEAD
+[1.1.0]: https://github.com/medienreaktor/Medienreaktor.NeosPatches/compare/1.0.0...1.1.0
 [1.0.0]: https://github.com/medienreaktor/Medienreaktor.NeosPatches/releases/tag/1.0.0
