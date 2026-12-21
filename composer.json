@@ -64,7 +64,7 @@
             "neos/neos": [
                 {
                     "description": "Publishing or discarding a scope without changes of its own is a no-op, so \"Publish all\" in one site of a multi-site content repository no longer fails while another site has changes",
-                    "url": "https://raw.githubusercontent.com/medienreaktor/Medienreaktor.NeosPatches/1.1.0/patches/neos/neos/publish-empty-changeset.patch",
+                    "url": "https://raw.githubusercontent.com/medienreaktor/Medienreaktor.NeosPatches/1.2.0/patches/neos/neos/publish-empty-changeset.patch",
                     "sha256": "3b20b32414f0a2eb6c94f5116cd340d8d33d55120a85639130247d3f3a22db70",
                     "extra": {
                         "upstream": "https://github.com/neos/neos-development-collection/pull/5975"
@@ -72,7 +72,7 @@
                 },
                 {
                     "description": "Tagging a document that already carries the tag itself does not raise its disabled/removed level again, so enabling it leaves no URL answering 404 and a replay of the DocumentUriPathProjection matches the content graph",
-                    "url": "https://raw.githubusercontent.com/medienreaktor/Medienreaktor.NeosPatches/1.1.0/patches/neos/neos/document-uri-path-tag-once.patch",
+                    "url": "https://raw.githubusercontent.com/medienreaktor/Medienreaktor.NeosPatches/1.2.0/patches/neos/neos/document-uri-path-tag-once.patch",
                     "sha256": "26895864e1bbd69d729447c8b782f557f8159f8689296efc0b3da09390e2171a",
                     "extra": {
                         "upstream": "https://github.com/neos/neos-development-collection/pull/6080"
@@ -80,7 +80,7 @@
                 },
                 {
                     "description": "Only those may impersonate a user who may also edit that user, the rule the Users module applies, so a role granted Neos.Neos:Impersonate can no longer impersonate an administrator",
-                    "url": "https://raw.githubusercontent.com/medienreaktor/Medienreaktor.NeosPatches/1.1.0/patches/neos/neos/impersonate-only-editable-users.patch",
+                    "url": "https://raw.githubusercontent.com/medienreaktor/Medienreaktor.NeosPatches/1.2.0/patches/neos/neos/impersonate-only-editable-users.patch",
                     "sha256": "7bc3832cfffc21d117fc9d495562f0c0a1ee2b55fd12c69911df08d51d4cafb2",
                     "extra": {
                         "upstream": "https://github.com/neos/neos-development-collection/pull/6092"
@@ -90,17 +90,25 @@
             "neos/neos-ui": [
                 {
                     "description": "The pending changes indicator counts only the changes of the current site in a multi-site content repository",
-                    "url": "https://raw.githubusercontent.com/medienreaktor/Medienreaktor.NeosPatches/1.1.0/patches/neos/neos-ui/publish-indicator-site-scope.patch",
+                    "url": "https://raw.githubusercontent.com/medienreaktor/Medienreaktor.NeosPatches/1.2.0/patches/neos/neos-ui/publish-indicator-site-scope.patch",
                     "sha256": "41f7b3ffdb79ac3ff644d527d9f708b2b4489c5fd1a52111034efa0e7aee25f0",
                     "extra": {
                         "upstream": "https://github.com/neos/neos-ui/pull/4178"
+                    }
+                },
+                {
+                    "description": "The dimension switcher allows only the dimension values the site's routing maps and the content repository's dimension constraints permit, so an editor no longer switches a site to a language it has no URL for",
+                    "url": "https://raw.githubusercontent.com/medienreaktor/Medienreaktor.NeosPatches/1.2.0/patches/neos/neos-ui/allowed-presets-by-site.patch",
+                    "sha256": "a0dba548314175e05c463d50ff9410b64ae07c1482ed80f7a8334e7828163335",
+                    "extra": {
+                        "upstream": "https://github.com/neos/neos-ui/pull/4225"
                     }
                 }
             ],
             "neos/redirecthandler-neosadapter": [
                 {
                     "description": "No redirects are created while the DocumentUriPathProjection is replayed, so a replay does not recreate redirects for the whole history of a site",
-                    "url": "https://raw.githubusercontent.com/medienreaktor/Medienreaktor.NeosPatches/1.1.0/patches/neos/redirecthandler-neosadapter/skip-replay.patch",
+                    "url": "https://raw.githubusercontent.com/medienreaktor/Medienreaktor.NeosPatches/1.2.0/patches/neos/redirecthandler-neosadapter/skip-replay.patch",
                     "sha256": "5639c9e55462270f7eae5dd9006049f73196040d48ee2f280ca1872852e36be6",
                     "extra": {
                         "upstream": "https://github.com/neos/redirecthandler-neosadapter/pull/86"
@@ -110,7 +118,7 @@
             "neos/utility-mediatypes": [
                 {
                     "description": "The file extension avif maps to image/avif, so Neos stores AVIF uploads as images instead of documents",
-                    "url": "https://raw.githubusercontent.com/medienreaktor/Medienreaktor.NeosPatches/1.1.0/patches/neos/utility-mediatypes/avif.patch",
+                    "url": "https://raw.githubusercontent.com/medienreaktor/Medienreaktor.NeosPatches/1.2.0/patches/neos/utility-mediatypes/avif.patch",
                     "sha256": "703c19c2bad63c00c720afb491eb9425d41ddfd1a8662dba2d4333adb641ce83",
                     "extra": {
                         "upstream": "https://github.com/neos/flow-development-collection/pull/3691"
@@ -120,7 +128,7 @@
             "neos/contentgraph-doctrinedbaladapter": [
                 {
                     "description": "Hierarchy relation positions stay integer and unique: inserting between siblings, after an odd position or as a new specialization variant no longer fails with a TypeError, and renumbering siblings in a workspace no longer changes their order in other workspaces",
-                    "url": "https://raw.githubusercontent.com/medienreaktor/Medienreaktor.NeosPatches/1.1.0/patches/neos/contentgraph-doctrinedbaladapter/hierarchy-relation-position.patch",
+                    "url": "https://raw.githubusercontent.com/medienreaktor/Medienreaktor.NeosPatches/1.2.0/patches/neos/contentgraph-doctrinedbaladapter/hierarchy-relation-position.patch",
                     "sha256": "a936d5e5c3c1ca487bdb80caa11e1f8b7bb94eeab53a0921708db2a4d546259b",
                     "extra": {
                         "upstream": "https://github.com/neos/neos-development-collection/pull/6091"
@@ -130,7 +138,7 @@
             "jonnitto/prettyembedhelper": [
                 {
                     "description": "ImageService recognises node types that use the Metadata mixin, as MetadataService does since 8.4.1",
-                    "url": "https://raw.githubusercontent.com/medienreaktor/Medienreaktor.NeosPatches/1.1.0/patches/jonnitto/prettyembedhelper/image-service-nodetype-check.patch",
+                    "url": "https://raw.githubusercontent.com/medienreaktor/Medienreaktor.NeosPatches/1.2.0/patches/jonnitto/prettyembedhelper/image-service-nodetype-check.patch",
                     "sha256": "7ad44718b6aaa0d9c9f4a8e9bbccf67260375cbf21a531c16e034107443da368",
                     "extra": {
                         "upstream": "https://github.com/jonnitto/Jonnitto.PrettyEmbedHelper/pull/42"

@@ -1,0 +1,185 @@
+diff --git a/Classes/Fusion/Helper/ContentDimensionsHelper.php b/Classes/Fusion/Helper/ContentDimensionsHelper.php
+index 4abb132e..1d3693d9 100644
+--- a/Classes/Fusion/Helper/ContentDimensionsHelper.php
++++ b/Classes/Fusion/Helper/ContentDimensionsHelper.php
+@@ -15,10 +15,13 @@ namespace Neos\Neos\Ui\Fusion\Helper;
+ use Neos\ContentRepository\Core\Dimension\ContentDimensionId;
+ use Neos\ContentRepository\Core\DimensionSpace\AbstractDimensionSpacePoint;
+ use Neos\ContentRepository\Core\DimensionSpace\DimensionSpacePoint;
++use Neos\ContentRepository\Core\Projection\ContentGraph\Node;
+ use Neos\ContentRepository\Core\SharedModel\ContentRepository\ContentRepositoryId;
+ use Neos\ContentRepositoryRegistry\ContentRepositoryRegistry;
+ use Neos\Eel\ProtectedContextAwareInterface;
+ use Neos\Flow\Annotations as Flow;
++use Neos\Neos\Domain\Repository\SiteRepository;
++use Neos\Neos\Ui\Infrastructure\Neos\SiteDimensionValues;
+ 
+ /**
+  * @internal implementation detail of the Neos Ui to build its initialState.
+@@ -32,6 +35,9 @@ class ContentDimensionsHelper implements ProtectedContextAwareInterface
+      */
+     protected $contentRepositoryRegistry;
+ 
++    #[Flow\Inject]
++    protected SiteRepository $siteRepository;
++
+     /**
+      * @return array<string,array<string,mixed>> Dimensions indexed by name with presets indexed by name
+      */
+@@ -66,22 +72,35 @@ class ContentDimensionsHelper implements ProtectedContextAwareInterface
+     }
+ 
+     /**
++     * The presets the dimension switcher offers: for each dimension, the values that, combined
++     * with the other dimension values of the given point, form a dimension space point the
++     * content repository allows, and that the site's frontend routing can resolve. All sites of
++     * a content repository share its dimensions, but each site only routes some of their values.
++     *
+      * @param DimensionSpacePoint $dimensions Dimension values indexed by dimension name
++     * @param Node|null $site The site node; without it, values are not restricted by site
+      * @return array<string,array<int,string>>|object Allowed preset names for the given dimension combination indexed by dimension name
+      */
+-    public function allowedPresetsByName(DimensionSpacePoint $dimensions, ContentRepositoryId $contentRepositoryId): array|object
++    public function allowedPresetsByName(DimensionSpacePoint $dimensions, ContentRepositoryId $contentRepositoryId, ?Node $site = null): array|object
+     {
+-        $contentDimensionSource = $this->contentRepositoryRegistry->get($contentRepositoryId)
+-            ->getContentDimensionSource();
++        $contentRepository = $this->contentRepositoryRegistry->get($contentRepositoryId);
++        $contentDimensionSource = $contentRepository->getContentDimensionSource();
++        $allowedSubSpace = $contentRepository->getVariationGraph()->getDimensionSpacePoints();
++        $siteDimensionValues = $site !== null ? $this->siteDimensionValues($site) : SiteDimensionValues::unrestricted();
+ 
+-        // TODO: re-implement this here; currently EVERYTHING is allowed!!
+         $allowedPresets = [];
+         foreach ($dimensions->coordinates as $dimensionName => $dimensionValue) {
+             $dimension = $contentDimensionSource->getDimension(new ContentDimensionId($dimensionName));
+-            if (!is_null($dimension)) {
+-                $value = $dimension->getValue($dimensionValue);
+-                if ($value !== null) {
+-                    $allowedPresets[$dimensionName] = array_keys($dimension->values->values);
++            if (is_null($dimension) || $dimension->getValue($dimensionValue) === null) {
++                continue;
++            }
++            $allowedPresets[$dimensionName] = [];
++            foreach ($dimension->values as $value) {
++                if (
++                    $siteDimensionValues->contains($dimension->id, $value->value)
++                    && $allowedSubSpace->contains($dimensions->vary($dimension->id, $value->value))
++                ) {
++                    $allowedPresets[$dimensionName][] = $value->value;
+                 }
+             }
+         }
+@@ -90,6 +109,16 @@ class ContentDimensionsHelper implements ProtectedContextAwareInterface
+         return $allowedPresets === [] ? new \stdClass() : $allowedPresets;
+     }
+ 
++    private function siteDimensionValues(Node $site): SiteDimensionValues
++    {
++        $siteEntity = $site->name !== null ? $this->siteRepository->findOneByNodeName($site->name->value) : null;
++        if ($siteEntity === null) {
++            return SiteDimensionValues::unrestricted();
++        }
++
++        return SiteDimensionValues::fromSiteConfiguration($siteEntity->getConfiguration());
++    }
++
+     /** @return array<string,array<int,string>> */
+     public function dimensionSpacePointArray(AbstractDimensionSpacePoint $dimensionSpacePoint): array
+     {
+diff --git a/Classes/Infrastructure/Neos/SiteDimensionValues.php b/Classes/Infrastructure/Neos/SiteDimensionValues.php
+new file mode 100644
+index 00000000..046cf57f
+--- /dev/null
++++ b/Classes/Infrastructure/Neos/SiteDimensionValues.php
+@@ -0,0 +1,68 @@
++<?php
++
++/*
++ * This file is part of the Neos.Neos.Ui package.
++ *
++ * (c) Contributors of the Neos Project - www.neos.io
++ *
++ * This package is Open Source Software. For the full copyright and license
++ * information, please view the LICENSE file which was distributed with this
++ * source code.
++ */
++
++declare(strict_types=1);
++
++namespace Neos\Neos\Ui\Infrastructure\Neos;
++
++use Neos\ContentRepository\Core\Dimension\ContentDimensionId;
++use Neos\Neos\Domain\Model\SiteConfiguration;
++use Neos\Neos\FrontendRouting\DimensionResolution\Resolver\UriPathResolver\Segments;
++use Neos\Neos\FrontendRouting\DimensionResolution\Resolver\UriPathResolverFactory;
++
++/**
++ * The dimension values a site's frontend routing can resolve.
++ *
++ * All sites of a content repository share its dimensions, but a site only serves the values
++ * its dimension resolver maps: a site whose UriPathResolver maps only "de" and "en" of the
++ * language dimension has no URL for content in "fr". Other resolvers are not restricted.
++ *
++ * @internal
++ */
++final readonly class SiteDimensionValues
++{
++    /**
++     * @param array<string,array<int,string>> $valuesByDimension mapped values per restricted dimension
++     */
++    private function __construct(
++        private array $valuesByDimension
++    ) {
++    }
++
++    public static function fromSiteConfiguration(SiteConfiguration $siteConfiguration): self
++    {
++        if ($siteConfiguration->contentDimensionResolverFactoryClassName !== UriPathResolverFactory::class) {
++            return self::unrestricted();
++        }
++
++        $valuesByDimension = [];
++        $segments = Segments::fromArray($siteConfiguration->contentDimensionResolverOptions['segments'] ?? []);
++        foreach ($segments->segments as $segment) {
++            foreach ($segment->uriPathSegmentMapping as $element) {
++                $valuesByDimension[$segment->dimensionIdentifier->value][] = $element->dimensionValue->value;
++            }
++        }
++
++        return new self($valuesByDimension);
++    }
++
++    public static function unrestricted(): self
++    {
++        return new self([]);
++    }
++
++    public function contains(ContentDimensionId $dimensionId, string $value): bool
++    {
++        return !isset($this->valuesByDimension[$dimensionId->value])
++            || in_array($value, $this->valuesByDimension[$dimensionId->value], true);
++    }
++}
+diff --git a/Configuration/Settings.yaml b/Configuration/Settings.yaml
+index 1ad2b8d8..84d7e590 100644
+--- a/Configuration/Settings.yaml
++++ b/Configuration/Settings.yaml
+@@ -144,7 +144,7 @@ Neos:
+           previewUrl: '${Configuration.setting("Neos.Neos.Ui.nextVersionPreviewBehavior") ? Neos.Ui.NodeInfo.previewUri(documentNode, request) : Neos.Ui.NodeInfo.createRedirectToNode(documentNode, request)}'
+           contentDimensions:
+             active: '${Neos.Ui.ContentDimensions.dimensionSpacePointArray(documentNode.dimensionSpacePoint)}'
+-            allowedPresets: '${Neos.Ui.ContentDimensions.allowedPresetsByName(documentNode.dimensionSpacePoint, documentNode.contentRepositoryId)}'
++            allowedPresets: '${Neos.Ui.ContentDimensions.allowedPresetsByName(documentNode.dimensionSpacePoint, documentNode.contentRepositoryId, site)}'
+           documentNodeSerialization: '${Neos.Ui.NodeInfo.renderNodeWithPropertiesAndChildrenInformation(documentNode, request)}'
+       initialState:
+         changes:
+@@ -161,7 +161,7 @@ Neos:
+           contentDimensions:
+             byName: '${Neos.Ui.ContentDimensions.contentDimensionsByName(documentNode.contentRepositoryId)}'
+             active: '${Neos.Ui.ContentDimensions.dimensionSpacePointArray(documentNode.dimensionSpacePoint)}'
+-            allowedPresets: '${Neos.Ui.ContentDimensions.allowedPresetsByName(documentNode.dimensionSpacePoint, documentNode.contentRepositoryId)}'
++            allowedPresets: '${Neos.Ui.ContentDimensions.allowedPresetsByName(documentNode.dimensionSpacePoint, documentNode.contentRepositoryId, site)}'
+           workspaces:
+             personalWorkspace: '${Neos.Ui.Workspace.getPersonalWorkspace(documentNode.contentRepositoryId)}'
+         ui:
