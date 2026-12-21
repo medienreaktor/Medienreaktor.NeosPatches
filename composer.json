@@ -10,7 +10,7 @@
         "composer-patches"
     ],
     "require": {
-        "php": "^8.2",
+        "php": "^8.4",
         "cweagans/composer-patches": "^2.0"
     },
     "require-dev": {
