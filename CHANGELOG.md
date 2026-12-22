@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- `jonnitto/prettyembedhelper`: the ImageService patch, released upstream in 8.5.1. The
+  package conflicts with versions before 8.5.1 now.
+
 ## [1.2.2] - 2026-12-21
 
 ### Fixed

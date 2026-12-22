@@ -26,7 +26,6 @@ skipped.
 | `neos/redirecthandler-neosadapter` | No redirects are created while the DocumentUriPathProjection is replayed, so a replay does not recreate redirects for the whole history of a site | [neos/redirecthandler-neosadapter#86](https://github.com/neos/redirecthandler-neosadapter/pull/86) |
 | `neos/utility-mediatypes` | `.avif` maps to `image/avif`, so Neos stores AVIF uploads as images instead of documents | [neos/flow-development-collection#3691](https://github.com/neos/flow-development-collection/pull/3691) |
 | `neos/contentgraph-doctrinedbaladapter` | Hierarchy relation positions stay integer and unique: inserting between siblings, after an odd position or as a new specialization variant no longer fails with a TypeError, which broke the contentGraph projection; renumbering siblings in a workspace no longer changes their order in other workspaces (9.2 only, proposed as the merge-up of the pull request) | [neos/neos-development-collection#6091](https://github.com/neos/neos-development-collection/pull/6091) |
-| `jonnitto/prettyembedhelper` | ImageService recognises node types with the Metadata mixin, as MetadataService does since 8.4.1 | [jonnitto/Jonnitto.PrettyEmbedHelper#42](https://github.com/jonnitto/Jonnitto.PrettyEmbedHelper/pull/42) |
 
 `composer.json` declares a `conflict` for every patched package outside the versions its
 patches are tested against. A new upstream minor therefore waits for a release of this

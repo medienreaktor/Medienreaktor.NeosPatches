@@ -20,7 +20,6 @@
         "neos/redirecthandler-neosadapter": "^5.0.4",
         "neos/redirecthandler-databasestorage": "^6.0",
         "neos/utility-mediatypes": "^9.2",
-        "jonnitto/prettyembedhelper": "^8.5",
         "phpstan/phpstan": "^2.2",
         "squizlabs/php_codesniffer": "^4.0",
         "phpunit/phpunit": "^11.5"
@@ -31,7 +30,7 @@
         "neos/contentgraph-doctrinedbaladapter": "<9.2.2 || >=9.3",
         "neos/redirecthandler-neosadapter": "<5.0.4 || >=6.0",
         "neos/utility-mediatypes": "<9.2.5 || >=9.3",
-        "jonnitto/prettyembedhelper": "<8.5 || >=9.0"
+        "jonnitto/prettyembedhelper": "<8.5.1 || >=9.0"
     },
     "autoload-dev": {
         "psr-4": {
@@ -132,16 +131,6 @@
                     "sha256": "a936d5e5c3c1ca487bdb80caa11e1f8b7bb94eeab53a0921708db2a4d546259b",
                     "extra": {
                         "upstream": "https://github.com/neos/neos-development-collection/pull/6091"
-                    }
-                }
-            ],
-            "jonnitto/prettyembedhelper": [
-                {
-                    "description": "ImageService recognises node types that use the Metadata mixin, as MetadataService does since 8.4.1",
-                    "url": "https://raw.githubusercontent.com/medienreaktor/Medienreaktor.NeosPatches/1.2.2/patches/jonnitto/prettyembedhelper/image-service-nodetype-check.patch",
-                    "sha256": "7ad44718b6aaa0d9c9f4a8e9bbccf67260375cbf21a531c16e034107443da368",
-                    "extra": {
-                        "upstream": "https://github.com/jonnitto/Jonnitto.PrettyEmbedHelper/pull/42"
                     }
                 }
             ]
