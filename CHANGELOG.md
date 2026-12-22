@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-22
+
 ### Added
 
 - `neos/media-browser`: the media browser stores the active tag and asset collection in
@@ -102,7 +104,8 @@ drops them there, then runs `composer patches-relock` and `composer patches-repa
 - `jonnitto/prettyembedhelper`: ImageService recognises node types with the Metadata
   mixin ([jonnitto/Jonnitto.PrettyEmbedHelper#42](https://github.com/jonnitto/Jonnitto.PrettyEmbedHelper/pull/42)).
 
-[Unreleased]: https://github.com/medienreaktor/Medienreaktor.NeosPatches/compare/1.2.2...HEAD
+[Unreleased]: https://github.com/medienreaktor/Medienreaktor.NeosPatches/compare/1.3.0...HEAD
+[1.3.0]: https://github.com/medienreaktor/Medienreaktor.NeosPatches/compare/1.2.2...1.3.0
 [1.2.2]: https://github.com/medienreaktor/Medienreaktor.NeosPatches/compare/1.2.1...1.2.2
 [1.2.1]: https://github.com/medienreaktor/Medienreaktor.NeosPatches/compare/1.2.0...1.2.1
 [1.2.0]: https://github.com/medienreaktor/Medienreaktor.NeosPatches/compare/1.1.0...1.2.0
