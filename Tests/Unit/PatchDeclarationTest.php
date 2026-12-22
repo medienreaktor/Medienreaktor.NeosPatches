@@ -70,7 +70,7 @@ final class PatchDeclarationTest extends TestCase
     {
         $composer = PatchManifest::composer();
 
-        self::assertArrayHasKey($package, $composer['conflict'] ?? [], 'A conflict entry bounds the versions the patch is known to apply to.');
+        self::assertArrayHasKey($package, $composer['conflict'] ?? [], 'A conflict entry excludes the versions below the oldest the patch applies to.');
         self::assertArrayHasKey($package, $composer['require-dev'] ?? [], 'require-dev installs the package, so PatchApplicationTest can apply the patch to it.');
     }
 

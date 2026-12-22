@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The patched packages have no upper bound any more: a new upstream release installs as
+  soon as it is out, instead of waiting for a release of this package. A patch it breaks
+  makes `composer update` fail, where it is noticed; the tests of this package run
+  against the newest versions every day to notice it first.
+
 ### Removed
 
 - `jonnitto/prettyembedhelper`: the ImageService patch, released upstream in 8.5.1. The

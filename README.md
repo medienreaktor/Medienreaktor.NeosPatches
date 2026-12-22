@@ -27,9 +27,13 @@ skipped.
 | `neos/utility-mediatypes` | `.avif` maps to `image/avif`, so Neos stores AVIF uploads as images instead of documents | [neos/flow-development-collection#3691](https://github.com/neos/flow-development-collection/pull/3691) |
 | `neos/contentgraph-doctrinedbaladapter` | Hierarchy relation positions stay integer and unique: inserting between siblings, after an odd position or as a new specialization variant no longer fails with a TypeError, which broke the contentGraph projection; renumbering siblings in a workspace no longer changes their order in other workspaces (9.2 only, proposed as the merge-up of the pull request) | [neos/neos-development-collection#6091](https://github.com/neos/neos-development-collection/pull/6091) |
 
-`composer.json` declares a `conflict` for every patched package outside the versions its
-patches are tested against. A new upstream minor therefore waits for a release of this
-package instead of failing to patch during a deployment.
+`composer.json` declares a `conflict` for every patched package below the oldest version
+its patches apply to. There is no upper bound: a new upstream release installs as soon as
+it is out. If it changes the patched code, `composer update` fails with "No available
+patcher was able to apply patch", on the machine that runs it and not in a deployment,
+which installs the versions `composer.lock` names and was patched when it was written.
+That is the signal to retire the patch or to adapt it. The tests of this package run
+against the newest versions every day, so it usually comes from here first.
 
 ## Installation
 
@@ -93,18 +97,19 @@ To leave out every patch of this package, list it in
    }
    ```
 
-4. Add the patched package to `require-dev` and bound it with a `conflict` entry.
+4. Add the patched package to `require-dev`, and a `conflict` entry below the oldest
+   version the patch applies to.
 5. Run `composer test`. It checks every declaration against its file and applies the
    patches of each package to the installed version, in the order `composer.json`
    declares them and with `git apply` like composer-patches, so a patch has to apply on
    top of the patches before it without fuzz. CI does so with the lowest and the highest
-   versions the constraints allow.
+   versions the constraints allow, on every push and every day.
 
 ### Retiring a patch
 
 When upstream releases the fix, the patch no longer applies to the new version. Remove
-the file and its declaration, and move the package's `conflict` entry past the release
-that contains the fix.
+the file and its declaration, and move the package's `conflict` entry up to the release
+that contains the fix, so a distribution cannot keep an older version without it.
 
 ### Releasing
 

@@ -1,0 +1,28 @@
+# Runs CI on main every day, not only on a push. The patched packages have no
+# upper bound, so a new upstream release reaches the distributions as soon as it
+# is out; CI's highest-dependencies cells install it and apply every patch to
+# it, so a release that breaks a patch fails here the same day, before a
+# distribution's `composer update` runs into it.
+#
+# ci.yml is the unchanged set-up-ci template, which has no schedule of its own;
+# this starts it instead of copying it.
+name: Daily
+
+on:
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+jobs:
+  ci:
+    name: Start CI on main
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - name: Start CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref "${{ github.event.repository.default_branch }}"

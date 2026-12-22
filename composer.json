@@ -25,12 +25,12 @@
         "phpunit/phpunit": "^11.5"
     },
     "conflict": {
-        "neos/neos": "<9.2.2 || >=9.3",
-        "neos/neos-ui": "<9.2 || >=9.3",
-        "neos/contentgraph-doctrinedbaladapter": "<9.2.2 || >=9.3",
-        "neos/redirecthandler-neosadapter": "<5.0.4 || >=6.0",
-        "neos/utility-mediatypes": "<9.2.5 || >=9.3",
-        "jonnitto/prettyembedhelper": "<8.5.1 || >=9.0"
+        "neos/neos": "<9.2.2",
+        "neos/neos-ui": "<9.2",
+        "neos/contentgraph-doctrinedbaladapter": "<9.2.2",
+        "neos/redirecthandler-neosadapter": "<5.0.4",
+        "neos/utility-mediatypes": "<9.2.5",
+        "jonnitto/prettyembedhelper": "<8.5.1"
     },
     "autoload-dev": {
         "psr-4": {
