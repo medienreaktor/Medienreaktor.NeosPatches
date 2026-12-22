@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `neos/media-browser`: the media browser stores the active tag and asset collection in
+  the session by identifier, so filtering by tag or collection no longer fails with
+  "has an entity reference Flow could not detect"
+  ([neos/neos-development-collection#6094](https://github.com/neos/neos-development-collection/pull/6094)).
+- `neos/flow`: an object restored without its constructor, such as an entity hydrated by
+  Doctrine or a session object stored before its class had the related entities
+  container, gets the container when it is serialized
+  ([neos/flow-development-collection#3676](https://github.com/neos/flow-development-collection/pull/3676)).
+  Without it, every session that used the media browser before the `neos/media-browser`
+  patch failed to be stored on each request until its user logged in again.
+- `neos/media`: changing the adjustments of an existing image variant, such as its crop,
+  persists the variant, so its old resource is no longer deleted while the variant still
+  points to it, which failed with a foreign key violation
+  ([neos/neos-development-collection#6093](https://github.com/neos/neos-development-collection/pull/6093)).
+
 ### Changed
 
 - The patched packages have no upper bound any more: a new upstream release installs as

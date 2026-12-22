@@ -20,6 +20,9 @@
         "neos/redirecthandler-neosadapter": "^5.0.4",
         "neos/redirecthandler-databasestorage": "^6.0",
         "neos/utility-mediatypes": "^9.2",
+        "neos/flow": "^9.2",
+        "neos/media": "^9.2",
+        "neos/media-browser": "^9.2",
         "phpstan/phpstan": "^2.2",
         "squizlabs/php_codesniffer": "^4.0",
         "phpunit/phpunit": "^11.5"
@@ -30,7 +33,10 @@
         "neos/contentgraph-doctrinedbaladapter": "<9.2.2",
         "neos/redirecthandler-neosadapter": "<5.0.4",
         "neos/utility-mediatypes": "<9.2.5",
-        "jonnitto/prettyembedhelper": "<8.5.1"
+        "jonnitto/prettyembedhelper": "<8.5.1",
+        "neos/flow": "<9.2",
+        "neos/media": "<9.2",
+        "neos/media-browser": "<9.2"
     },
     "autoload-dev": {
         "psr-4": {
@@ -131,6 +137,36 @@
                     "sha256": "a936d5e5c3c1ca487bdb80caa11e1f8b7bb94eeab53a0921708db2a4d546259b",
                     "extra": {
                         "upstream": "https://github.com/neos/neos-development-collection/pull/6091"
+                    }
+                }
+            ],
+            "neos/flow": [
+                {
+                    "description": "An object restored without its constructor, such as an entity hydrated by Doctrine or a session object stored before its class had the related entities container, gets the container when it is serialized, so storing it no longer fails on an uninitialized property",
+                    "url": "https://raw.githubusercontent.com/medienreaktor/Medienreaktor.NeosPatches/1.2.2/patches/neos/flow/serialize-proxies-without-constructor.patch",
+                    "sha256": "6c895590b40b4cdacf990786d861e1bb7bffabc462cb5c5f5f74e72ae4e7893d",
+                    "extra": {
+                        "upstream": "https://github.com/neos/flow-development-collection/pull/3676"
+                    }
+                }
+            ],
+            "neos/media": [
+                {
+                    "description": "Changing the adjustments of an existing image variant, such as its crop, persists the variant, so its old resource is no longer deleted while the variant still points to it",
+                    "url": "https://raw.githubusercontent.com/medienreaktor/Medienreaktor.NeosPatches/1.2.2/patches/neos/media/persist-adjusted-image-variant.patch",
+                    "sha256": "1b13b1ad092a4ec7393178d19cb48e9b06f36af6a6b7cbf598d792dc6f0c00b6",
+                    "extra": {
+                        "upstream": "https://github.com/neos/neos-development-collection/pull/6093"
+                    }
+                }
+            ],
+            "neos/media-browser": [
+                {
+                    "description": "The media browser stores the active tag and asset collection in the session by identifier, so filtering by tag or collection no longer fails",
+                    "url": "https://raw.githubusercontent.com/medienreaktor/Medienreaktor.NeosPatches/1.2.2/patches/neos/media-browser/browser-state-entities.patch",
+                    "sha256": "8bdcb920a7002390a9bdf92110f33c29ebe17bda715db0ecbc8dc9b4762cf05c",
+                    "extra": {
+                        "upstream": "https://github.com/neos/neos-development-collection/pull/6094"
                     }
                 }
             ]

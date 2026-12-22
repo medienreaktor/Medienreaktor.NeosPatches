@@ -1,0 +1,30 @@
+diff --git a/Classes/ObjectManagement/Proxy/ObjectSerializationTrait.php b/Classes/ObjectManagement/Proxy/ObjectSerializationTrait.php
+index f49ee0be13..15d3c585fd 100644
+--- a/Classes/ObjectManagement/Proxy/ObjectSerializationTrait.php
++++ b/Classes/ObjectManagement/Proxy/ObjectSerializationTrait.php
+@@ -36,6 +36,13 @@ private function Flow_serializeRelatedEntities(array $transientProperties, array
+     {
+         $propertiesToSerialize = [];
+         $reflectedClass = new \ReflectionClass(__CLASS__);
++        // The proxy constructor creates the related entities container, but objects can be instantiated
++        // without calling their constructor, e.g. entities hydrated by Doctrine. Create it now, so related
++        // entities can still be stored as references.
++        if ($reflectedClass->hasProperty('Flow_Persistence_RelatedEntitiesContainer')
++            && !$reflectedClass->getProperty('Flow_Persistence_RelatedEntitiesContainer')->isInitialized($this)) {
++            $this->Flow_Persistence_RelatedEntitiesContainer = new RelatedEntitiesContainer();
++        }
+         $allReflectedProperties = $reflectedClass->getProperties();
+         foreach ($allReflectedProperties as $reflectionProperty) {
+             $propertyName = $reflectionProperty->name;
+@@ -53,6 +60,11 @@ private function Flow_serializeRelatedEntities(array $transientProperties, array
+             if ($reflectionProperty->isStatic() || in_array($propertyName, $transientProperties, true)) {
+                 continue;
+             }
++            // Typed properties without a default value stay uninitialized if the constructor was not
++            // called. They must not be accessed, and serialize() would skip them anyway.
++            if (!$reflectionProperty->isInitialized($this)) {
++                continue;
++            }
+             if (is_array($this->$propertyName) || ($this->$propertyName instanceof \ArrayObject || $this->$propertyName instanceof \SplObjectStorage || $this->$propertyName instanceof Collection)) {
+                 if (count($this->$propertyName) > 0) {
+                     foreach ($this->$propertyName as $key => $value) {
